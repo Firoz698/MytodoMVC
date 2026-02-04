@@ -1,0 +1,48 @@
+﻿@model List<ReminderResponseDto>
+@{
+    ViewData["Title"] = "Pending Reminders";
+}
+
+<h2>Pending Reminders</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Todo</th>
+            <th>Reminder Time</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.TodoTitle</td>
+                <td>@r.ReminderTime</td>
+                <td>@(r.IsSent ? "Sent" : "Pending")</td>
+                <td>
+                    @if (!r.IsSent)
+                    {
+                        <form asp-action="MarkSent" method="post">
+                            <input type="hidden" name="id" value="@r.Id" />
+                            <button class="btn btn-success btn-sm">Mark Sent</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<a asp-action="Create" class="btn btn-primary">Create New Reminder</a>

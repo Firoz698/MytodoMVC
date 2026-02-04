@@ -1,0 +1,25 @@
+﻿@{
+    ViewData["Title"] = "Create Reminder";
+}
+
+<h2>Create Reminder</h2>
+
+<form asp-action="Create" method="post">
+    <div class="mb-3">
+        <label>Todo Id</label>
+        <input type="number" name="todoId" class="form-control" required />
+    </div>
+
+    <div class="mb-3">
+        <label>Reminder Time</label>
+        <input type="datetime-local" name="reminderTime" class="form-control" required />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create Reminder</button>
+</form>
+
+<div class="text-danger mt-2">
+    @Html.ValidationSummary()
+</div>
+
+<a asp-action="Index" class="btn btn-secondary mt-3">Back to Reminders</a>
