@@ -3,26 +3,187 @@
     ViewData["Title"] = "Login";
 }
 
-<h2>Login</h2>
+<style>
+    .auth-form-container {
+        animation: fadeInUp 0.5s ease;
+    }
 
-<form asp-action="Login" method="post">
-    <div class="mb-3">
-        <label>Email</label>
-        <input asp-for="Email" type="email" class="form-control" />
+    .auth-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+        .auth-header h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-header p {
+            color: #6c757d;
+            font-size: 0.95rem;
+        }
+
+    .form-floating {
+        margin-bottom: 1.2rem;
+    }
+
+        .form-floating input {
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            padding: 1rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+            .form-floating input:focus {
+                border-color: #667eea;
+                box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
+            }
+
+        .form-floating label {
+            padding: 1rem 1rem;
+            color: #6c757d;
+        }
+
+    .btn-login {
+        width: 100%;
+        padding: 0.9rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border: none;
+        color: white;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        margin-top: 0.5rem;
+    }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+    .divider {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        margin: 1.5rem 0;
+    }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .divider span {
+            padding: 0 1rem;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+    .link-container {
+        text-align: center;
+        margin-top: 1.5rem;
+    }
+
+        .link-container a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+            .link-container a:hover {
+                color: #764ba2;
+                text-decoration: underline;
+            }
+
+    .forgot-password {
+        text-align: right;
+        margin-top: -0.5rem;
+        margin-bottom: 1rem;
+    }
+
+        .forgot-password a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+            .forgot-password a:hover {
+                text-decoration: underline;
+            }
+
+    .alert-danger {
+        border-radius: 12px;
+        border: none;
+        background: #ffe5e5;
+        color: #d32f2f;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<div class="auth-form-container">
+    <div class="auth-header">
+        <h2>Welcome Back!</h2>
+        <p>Please login to your account</p>
     </div>
 
-    <div class="mb-3">
-        <label>Password</label>
-        <input asp-for="Password" type="password" class="form-control" />
+    <form asp-action="Login" method="post">
+        <div class="form-floating">
+            <input asp-for="Email" type="email" class="form-control" id="emailInput" placeholder="name@example.com" required />
+            <label for="emailInput">
+                <i class="fas fa-envelope me-2"></i>Email Address
+            </label>
+        </div>
+
+        <div class="form-floating">
+            <input asp-for="Password" type="password" class="form-control" id="passwordInput" placeholder="Password" required />
+            <label for="passwordInput">
+                <i class="fas fa-lock me-2"></i>Password
+            </label>
+        </div>
+
+        <div class="forgot-password">
+            <a asp-action="ForgotPassword">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-login">
+            <i class="fas fa-sign-in-alt me-2"></i>Login
+        </button>
+    </form>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger mt-3">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <div class="divider">
+        <span>OR</span>
     </div>
 
-    <button type="submit" class="btn btn-success">Login</button>
-</form>
-
-<div class="text-danger mt-2">
-    @Html.ValidationSummary()
+    <div class="link-container">
+        <p class="mb-0">Don't have an account? <a asp-action="Register">Register Now</a></p>
+    </div>
 </div>
-
-<p class="mt-3">
-    <a asp-action="ForgotPassword">Forgot Password?</a>
-</p>
