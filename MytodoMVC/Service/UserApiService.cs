@@ -16,7 +16,9 @@ namespace MytodoMVC.Service
             _httpClient = httpClient;
         }
 
+        // ===========================
         // REGISTER
+        // ===========================
         public async Task<bool> RegisterAsync(RegisterDto dto)
         {
             var content = new StringContent(
@@ -29,7 +31,9 @@ namespace MytodoMVC.Service
             return response.IsSuccessStatusCode;
         }
 
+        // ===========================
         // LOGIN
+        // ===========================
         public async Task<LoginResponseDto?> LoginAsync(LoginDto dto)
         {
             var content = new StringContent(
@@ -46,7 +50,9 @@ namespace MytodoMVC.Service
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
 
+        // ===========================
         // FORGOT PASSWORD
+        // ===========================
         public async Task<string?> ForgotPasswordAsync(ForgotPasswordDto dto)
         {
             var content = new StringContent(
@@ -63,7 +69,9 @@ namespace MytodoMVC.Service
             return result.GetProperty("resetToken").GetString();
         }
 
+        // ===========================
         // RESET PASSWORD
+        // ===========================
         public async Task<bool> ResetPasswordAsync(ResetPasswordDto dto)
         {
             var content = new StringContent(
@@ -73,6 +81,52 @@ namespace MytodoMVC.Service
             );
 
             var response = await _httpClient.PostAsync("auth/reset-password", content);
+            return response.IsSuccessStatusCode;
+        }
+
+        // ===========================
+        // GET CURRENT USER (PROFILE)
+        // ===========================
+        public async Task<UserProfileDto?> GetCurrentUserAsync(string token)
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var response = await _httpClient.GetAsync("user/profile");
+            if (!response.IsSuccessStatusCode) return null;
+
+            var json = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<UserProfileDto>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+
+        // ===========================
+        // UPDATE PROFILE
+        // ===========================
+        public async Task<bool> UpdateProfileAsync(UpdateProfileDto dto, string token)
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var content = new StringContent(
+                JsonSerializer.Serialize(dto),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            var response = await _httpClient.PutAsync("user/profile", content);
+            return response.IsSuccessStatusCode;
+        }
+
+        // ===========================
+        // CHANGE PASSWORD
+        // ===========================
+        public async Task<bool> ChangePasswordAsync(ChangePasswordDto dto, string token)
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var content = new StringContent(
+                JsonSerializer.Serialize(dto),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            var response = await _httpClient.PostAsync("user/change-password", content);
             return response.IsSuccessStatusCode;
         }
     }

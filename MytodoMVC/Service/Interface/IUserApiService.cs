@@ -9,5 +9,10 @@ namespace MytodoMVC.Service.Interface
         Task<LoginResponseDto?> LoginAsync(LoginDto dto);
         Task<string?> ForgotPasswordAsync(ForgotPasswordDto dto);
         Task<bool> ResetPasswordAsync(ResetPasswordDto dto);
+
+        // 🔹 Profile & Settings related
+        Task<UserProfileDto?> GetCurrentUserAsync(string token);
+        Task<bool> UpdateProfileAsync(UpdateProfileDto dto, string token);
+        Task<bool> ChangePasswordAsync(ChangePasswordDto dto, string token);
     }
 }
