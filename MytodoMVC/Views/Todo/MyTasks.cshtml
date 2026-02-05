@@ -1,0 +1,256 @@
+﻿@model List<TodoResponseDto>
+@{
+    ViewData["Title"] = "My Tasks";
+}
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+        .page-header h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+    .filter-tabs {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+    }
+
+        .filter-tabs button {
+            padding: 0.7rem 1.5rem;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            background: white;
+            color: #6c757d;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+            .filter-tabs button:hover,
+            .filter-tabs button.active {
+                background: linear-gradient(135deg, #667eea, #764ba2);
+                color: white;
+                border-color: transparent;
+            }
+
+    .tasks-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .task-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        border-left: 4px solid #667eea;
+    }
+
+        .task-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        .task-card.completed {
+            border-left-color: #28a745;
+            opacity: 0.8;
+        }
+
+        .task-card .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+
+        .task-card h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .task-card.completed h3 {
+            text-decoration: line-through;
+        }
+
+        .task-card .task-description {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .task-card .task-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-bottom: 1rem;
+        }
+
+        .task-card .badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-weight: 500;
+            display: inline-block;
+            width: fit-content;
+        }
+
+        .task-card .task-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .task-card .btn-sm {
+            flex: 1;
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 1rem;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: #dee2e6;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state h3 {
+            color: #6c757d;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+</style>
+
+<div class="page-header">
+    <h2><i class="fas fa-tasks me-2"></i>My Tasks</h2>
+</div>
+
+<div class="filter-tabs">
+    <button class="active" onclick="filterTasks('all')">
+        <i class="fas fa-list me-2"></i>All Tasks
+    </button>
+    <button onclick="filterTasks('pending')">
+        <i class="fas fa-clock me-2"></i>Pending
+    </button>
+    <button onclick="filterTasks('completed')">
+        <i class="fas fa-check-circle me-2"></i>Completed
+    </button>
+</div>
+
+@if (Model.Any())
+{
+    <div class="tasks-grid" id="tasksContainer">
+        @foreach (var todo in Model.OrderByDescending(t => t.CreatedAt))
+        {
+            <div class="task-card @(todo.IsCompleted ? "completed" : "pending")" data-status="@(todo.IsCompleted ? "completed" : "pending")">
+                <div class="task-header">
+                    <h3>@todo.Title</h3>
+                </div>
+
+                @if (!string.IsNullOrEmpty(todo.Description))
+                {
+                    <div class="task-description">
+                        @todo.Description
+                    </div>
+                }
+
+                <div class="task-meta">
+                    <span>
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        Created: @todo.CreatedAt.ToString("MMM dd, yyyy")
+                    </span>
+
+                    @if (todo.DueDate.HasValue)
+                    {
+                        <span>
+                            <i class="fas fa-clock me-1"></i>
+                            Due: @todo.DueDate.Value.ToString("MMM dd, yyyy")
+                        </span>
+                    }
+                </div>
+
+                @if (todo.IsCompleted)
+                {
+                    <span class="badge bg-success mb-2">
+                        <i class="fas fa-check me-1"></i>Completed
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark mb-2">
+                        <i class="fas fa-hourglass-half me-1"></i>Pending
+                    </span>
+                }
+
+                <div class="task-actions">
+                    <a asp-action="Edit" asp-route-id="@todo.Id" class="btn btn-sm btn-primary">
+                        <i class="fas fa-edit me-1"></i>Edit
+                    </a>
+                    <form asp-action="Delete" asp-route-id="@todo.Id" method="post" style="flex:1;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-danger w-100"
+                                onclick="return confirm('Are you sure?')">
+                            <i class="fas fa-trash me-1"></i>Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state">
+        <i class="fas fa-clipboard-list"></i>
+        <h3>No tasks yet</h3>
+        <p class="text-muted">Start creating tasks to organize your work!</p>
+        <a asp-action="Create" class="btn btn-primary mt-3">
+            <i class="fas fa-plus-circle me-2"></i>Create Your First Task
+        </a>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function filterTasks(filter) {
+            const cards = document.querySelectorAll('.task-card');
+            const buttons = document.querySelectorAll('.filter-tabs button');
+
+            // Update active button
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Filter cards
+            cards.forEach(card => {
+                if (filter === 'all') {
+                    card.style.display = 'block';
+                } else {
+                    const status = card.getAttribute('data-status');
+                    card.style.display = status === filter ? 'block' : 'none';
+                }
+            });
+        }
+    </script>
+}

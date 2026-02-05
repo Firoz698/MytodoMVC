@@ -1,0 +1,188 @@
+﻿@model UpdateTodoDto
+@{
+    ViewData["Title"] = "Edit Task";
+    var todoId = ViewContext.RouteData.Values["id"];
+}
+
+<style>
+    .form-container {
+        max-width: 700px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .form-header {
+        text-align: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+        .form-header h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+        }
+
+    .form-floating {
+        margin-bottom: 1.5rem;
+    }
+
+        .form-floating input,
+        .form-floating textarea,
+        .form-floating select {
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+            .form-floating input:focus,
+            .form-floating textarea:focus,
+            .form-floating select:focus {
+                border-color: #667eea;
+                box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
+            }
+
+        .form-floating textarea {
+            min-height: 120px;
+        }
+
+    .form-check {
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+    }
+
+        .form-check input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .form-check label {
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn-submit {
+        flex: 1;
+        padding: 0.9rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border: none;
+        color: white;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+    .btn-cancel {
+        flex: 1;
+        padding: 0.9rem;
+        border-radius: 12px;
+        background: #6c757d;
+        border: none;
+        color: white;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-block;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+        .btn-cancel:hover {
+            background: #5a6268;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .alert {
+        border-radius: 12px;
+        border: none;
+        padding: 1rem 1.2rem;
+        margin-bottom: 1.5rem;
+    }
+</style>
+
+<div class="form-container">
+    <div class="form-header">
+        <h2><i class="fas fa-edit me-2"></i>Edit Task</h2>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <form asp-action="Edit" asp-route-id="@todoId" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="form-floating">
+            <input asp-for="Title" class="form-control" id="titleInput" placeholder="Task Title" required />
+            <label for="titleInput">
+                <i class="fas fa-heading me-2"></i>Task Title
+            </label>
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <div class="form-floating">
+            <textarea asp-for="Description" class="form-control" id="descriptionInput" placeholder="Description"></textarea>
+            <label for="descriptionInput">
+                <i class="fas fa-align-left me-2"></i>Description (Optional)
+            </label>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="form-floating">
+            <input asp-for="DueDate" type="datetime-local" class="form-control" id="dueDateInput" />
+            <label for="dueDateInput">
+                <i class="fas fa-calendar-alt me-2"></i>Due Date (Optional)
+            </label>
+            <span asp-validation-for="DueDate" class="text-danger"></span>
+        </div>
+
+        <div class="form-check">
+            <input asp-for="IsCompleted" type="checkbox" class="form-check-input" id="completedCheck" />
+            <label class="form-check-label" for="completedCheck">
+                <i class="fas fa-check-circle me-2"></i>Mark as Completed
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-submit">
+                <i class="fas fa-save me-2"></i>Update Task
+            </button>
+            <a asp-action="Index" class="btn-cancel">
+                <i class="fas fa-times me-2"></i>Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
