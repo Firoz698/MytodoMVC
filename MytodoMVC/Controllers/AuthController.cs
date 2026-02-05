@@ -49,8 +49,8 @@ namespace MytodoMVC.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(LoginDto dto)
         {
-            if (!ModelState.IsValid)
-                return View(dto);
+            //if (!ModelState.IsValid)
+            //    return View(dto);
 
             var result = await _userApi.LoginAsync(dto);
 

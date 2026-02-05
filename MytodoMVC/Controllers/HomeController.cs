@@ -15,8 +15,12 @@ namespace MytodoMVC.Controllers
 
         public IActionResult Index()
         {
+            if (HttpContext.Session.GetString("JWT") == null)
+                return RedirectToAction("Login", "Auth");
+
             return View();
         }
+
 
         public IActionResult Privacy()
         {

@@ -11,6 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 // MVC
 builder.Services.AddControllersWithViews();
 
+// ✅ REQUIRED (HttpContext / Session access from services)
+builder.Services.AddHttpContextAccessor();
+
 // Session (JWT store করার জন্য)
 builder.Services.AddSession(options =>
 {
@@ -19,10 +22,10 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
-// 🔗 API HttpClient (YOUR API)
+// 🔗 API HttpClient
 builder.Services.AddHttpClient<IUserApiService, UserApiService>(client =>
 {
-    client.BaseAddress = new Uri("https://localhost:7255/api/"); // ✅ তোমার API
+    client.BaseAddress = new Uri("http://mytodo98.runasp.net/api/");
     client.DefaultRequestHeaders.Accept.Add(
         new MediaTypeWithQualityHeaderValue("application/json"));
 });
@@ -44,7 +47,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-// ⚠️ Session must be before Authorization
+// ✅ Session before Authorization
 app.UseSession();
 
 app.UseAuthorization();
