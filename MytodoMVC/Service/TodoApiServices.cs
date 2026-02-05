@@ -6,83 +6,126 @@ using System.Text.Json;
 
 namespace MytodoMVC.Service
 {
-    public class TodoAPiServices : ItodoApiServices
+    public class TodoApiService : ItodoApiServices
     {
         private readonly HttpClient _httpClient;
-        private readonly IHttpContextAccessor _httpContext;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public TodoAPiServices(HttpClient httpClient, IHttpContextAccessor httpContext)
+        public TodoApiService(HttpClient httpClient, IHttpContextAccessor httpContextAccessor)
         {
             _httpClient = httpClient;
-            _httpContext = httpContext;
+            _httpContextAccessor = httpContextAccessor;
         }
 
-        private void AddJwtToken()
+        private void SetAuthorizationHeader()
         {
-            var token = _httpContext.HttpContext.Session.GetString("JWT");
-            _httpClient.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", token);
+            var token = _httpContextAccessor.HttpContext?.Session.GetString("JWT");
+            if (!string.IsNullOrEmpty(token))
+            {
+                _httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+            }
         }
 
-        // Create Todo
         public async Task<TodoResponseDto?> CreateTodoAsync(CreateTodoDto dto)
         {
-            AddJwtToken();
+            try
+            {
+                SetAuthorizationHeader();
+                var json = JsonSerializer.Serialize(dto);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var content = new StringContent(
-                JsonSerializer.Serialize(dto),
-                Encoding.UTF8,
-                "application/json"
-            );
+                var response = await _httpClient.PostAsync("Todo", content);
 
-            var response = await _httpClient.PostAsync("todo", content);
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<TodoResponseDto>(responseContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
 
-            if (!response.IsSuccessStatusCode) return null;
-
-            var data = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TodoResponseDto>(data, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                return null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
-        // Get All Todos
         public async Task<List<TodoResponseDto>> GetTodosAsync()
         {
-            AddJwtToken();
+            try
+            {
+                SetAuthorizationHeader();
+                var response = await _httpClient.GetAsync("Todo");
 
-            var response = await _httpClient.GetAsync("todo");
-            response.EnsureSuccessStatusCode();
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    var todos = JsonSerializer.Deserialize<List<TodoResponseDto>>(responseContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    return todos ?? new List<TodoResponseDto>();
+                }
 
-            var data = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<List<TodoResponseDto>>(data, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<TodoResponseDto>();
+                return new List<TodoResponseDto>();
+            }
+            catch (Exception)
+            {
+                return new List<TodoResponseDto>();
+            }
         }
 
-        // Get Todo by Id
         public async Task<TodoResponseDto?> GetTodoByIdAsync(int id)
         {
-            AddJwtToken();
+            try
+            {
+                SetAuthorizationHeader();
+                var response = await _httpClient.GetAsync($"Todo/{id}");
 
-            var response = await _httpClient.GetAsync($"todo/{id}");
-            if (!response.IsSuccessStatusCode) return null;
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<TodoResponseDto>(responseContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
 
-            var data = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TodoResponseDto>(data, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                return null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
-        // Update Todo
         public async Task<bool> UpdateTodoAsync(int id, UpdateTodoDto dto)
         {
-            AddJwtToken();
+            try
+            {
+                SetAuthorizationHeader();
+                var json = JsonSerializer.Serialize(dto);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var content = new StringContent(JsonSerializer.Serialize(dto), Encoding.UTF8, "application/json");
-            var response = await _httpClient.PutAsync($"todo/{id}", content);
-            return response.IsSuccessStatusCode;
+                var response = await _httpClient.PutAsync($"Todo/{id}", content);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
-        // Delete Todo
         public async Task<bool> DeleteTodoAsync(int id)
         {
-            AddJwtToken();
-            var response = await _httpClient.DeleteAsync($"todo/{id}");
-            return response.IsSuccessStatusCode;
+            try
+            {
+                SetAuthorizationHeader();
+                var response = await _httpClient.DeleteAsync($"Todo/{id}");
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
     }
 }

@@ -6,87 +6,138 @@ namespace MytodoMVC.Controllers
 {
     public class TodoController : Controller
     {
-        private readonly ItodoApiServices _userApi;
+        private readonly ItodoApiServices _todoService;
+        private readonly IreminderApiServices _reminderService;
 
-        public TodoController(ItodoApiServices userApi)
+        public TodoController(ItodoApiServices todoService, IreminderApiServices reminderService)
         {
-            _userApi = userApi;
+            _todoService = todoService;
+            _reminderService = reminderService;
         }
 
-        // ======================
-        // LIST ALL TODOS
-        // ======================
+        // GET: Todo/Index (Dashboard)
         public async Task<IActionResult> Index()
         {
-            var todos = await _userApi.GetTodosAsync();
+            // Check if user is logged in
+            var token = HttpContext.Session.GetString("JWT");
+            if (string.IsNullOrEmpty(token))
+            {
+                return RedirectToAction("Login", "Auth");
+            }
+
+            var todos = await _todoService.GetTodosAsync();
             return View(todos);
         }
 
-        // ======================
-        // CREATE TODO
-        // ======================
-        public IActionResult Create() => View();
+        // GET: Todo/Create
+        public IActionResult Create()
+        {
+            var token = HttpContext.Session.GetString("JWT");
+            if (string.IsNullOrEmpty(token))
+            {
+                return RedirectToAction("Login", "Auth");
+            }
 
+            return View();
+        }
+
+        // POST: Todo/Create
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateTodoDto dto)
         {
-            if (!ModelState.IsValid) return View(dto);
-
-            var todo = await _userApi.CreateTodoAsync(dto);
-            if (todo == null)
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("", "Failed to create Todo");
                 return View(dto);
             }
 
-            TempData["Success"] = "Todo created successfully";
-            return RedirectToAction("Index");
-        }
-
-        // ======================
-        // EDIT TODO
-        // ======================
-        public async Task<IActionResult> Edit(int id)
-        {
-            var todo = await _userApi.GetTodoByIdAsync(id);
-            if (todo == null) return NotFound();
-
-            var dto = new UpdateTodoDto
+            var result = await _todoService.CreateTodoAsync(dto);
+            if (result != null)
             {
-                Title = todo.Title,
-                Description = todo.Description
-            };
+                TempData["Success"] = "Task created successfully!";
+                return RedirectToAction(nameof(Index));
+            }
 
-            ViewBag.TodoId = todo.Id;
+            TempData["Error"] = "Failed to create task.";
             return View(dto);
         }
 
+        // GET: Todo/Edit/5
+        public async Task<IActionResult> Edit(int id)
+        {
+            var token = HttpContext.Session.GetString("JWT");
+            if (string.IsNullOrEmpty(token))
+            {
+                return RedirectToAction("Login", "Auth");
+            }
+
+            var todo = await _todoService.GetTodoByIdAsync(id);
+            if (todo == null)
+            {
+                return NotFound();
+            }
+
+            var updateDto = new UpdateTodoDto
+            {
+                //Title = todo.Title,
+                //Description = todo.Description,
+                //IsCompleted = todo.IsCompleted,
+                //DueDate = todo.DueDate
+            };
+
+            return View(updateDto);
+        }
+
+        // POST: Todo/Edit/5
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, UpdateTodoDto dto)
         {
-            if (!ModelState.IsValid) return View(dto);
-
-            var success = await _userApi.UpdateTodoAsync(id, dto);
-            if (!success)
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("", "Failed to update Todo");
                 return View(dto);
             }
 
-            TempData["Success"] = "Todo updated successfully";
-            return RedirectToAction("Index");
+            var result = await _todoService.UpdateTodoAsync(id, dto);
+            if (result)
+            {
+                TempData["Success"] = "Task updated successfully!";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Error"] = "Failed to update task.";
+            return View(dto);
         }
 
-        // ======================
-        // DELETE TODO
-        // ======================
+        // POST: Todo/Delete/5
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
-            var success = await _userApi.DeleteTodoAsync(id);
-            if (!success) TempData["Error"] = "Failed to delete Todo";
+            var result = await _todoService.DeleteTodoAsync(id);
+            if (result)
+            {
+                TempData["Success"] = "Task deleted successfully!";
+            }
+            else
+            {
+                TempData["Error"] = "Failed to delete task.";
+            }
 
-            return RedirectToAction("Index");
+            return RedirectToAction(nameof(Index));
+        }
+
+        // GET: Todo/MyTasks
+        public async Task<IActionResult> MyTasks()
+        {
+            var token = HttpContext.Session.GetString("JWT");
+            if (string.IsNullOrEmpty(token))
+            {
+                return RedirectToAction("Login", "Auth");
+            }
+
+            var todos = await _todoService.GetTodosAsync();
+            return View(todos);
         }
     }
 }

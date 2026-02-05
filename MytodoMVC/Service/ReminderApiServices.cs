@@ -1,90 +1,94 @@
 ﻿using MytodoMVC.Models;
-using MytodoMVC.Models.DTO;
 using MytodoMVC.Service.Interface;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 
 namespace MytodoMVC.Service
 {
-    public class ReminderApiServices : IUserApiService
+    public class ReminderApiService : IreminderApiServices
     {
         private readonly HttpClient _httpClient;
-        private readonly IHttpContextAccessor _httpContext;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public ReminderApiServices(HttpClient httpClient, IHttpContextAccessor httpContext)
+        public ReminderApiService(HttpClient httpClient, IHttpContextAccessor httpContextAccessor)
         {
             _httpClient = httpClient;
-            _httpContext = httpContext;
+            _httpContextAccessor = httpContextAccessor;
         }
 
-        private void AddJwtToken()
+        private void SetAuthorizationHeader()
         {
-            var token = _httpContext.HttpContext.Session.GetString("JWT");
-            _httpClient.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", token);
+            var token = _httpContextAccessor.HttpContext?.Session.GetString("JWT");
+            if (!string.IsNullOrEmpty(token))
+            {
+                _httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+            }
         }
 
-        // Create Reminder
         public async Task<ReminderResponseDto?> CreateReminderAsync(int todoId, DateTime reminderTime)
         {
-            AddJwtToken();
-
-            var response = await _httpClient.PostAsync(
-                $"reminder?todoId={todoId}&reminderTime={reminderTime:o}",
-                null
-            );
-
-            if (!response.IsSuccessStatusCode) return null;
-
-            var content = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<ReminderResponseDto>(content, new JsonSerializerOptions
+            try
             {
-                PropertyNameCaseInsensitive = true
-            });
+                SetAuthorizationHeader();
+
+                var dto = new { TodoId = todoId, ReminderTime = reminderTime };
+                var json = JsonSerializer.Serialize(dto);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await _httpClient.PostAsync("Reminder", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<ReminderResponseDto>(responseContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
+
+                return null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
-        // Get Pending Reminders
         public async Task<List<ReminderResponseDto>> GetPendingRemindersAsync()
         {
-            AddJwtToken();
-
-            var response = await _httpClient.GetAsync("reminder/pending");
-            response.EnsureSuccessStatusCode();
-
-            var content = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<List<ReminderResponseDto>>(content, new JsonSerializerOptions
+            try
             {
-                PropertyNameCaseInsensitive = true
-            }) ?? new List<ReminderResponseDto>();
+                SetAuthorizationHeader();
+                var response = await _httpClient.GetAsync("Reminder/pending");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    var reminders = JsonSerializer.Deserialize<List<ReminderResponseDto>>(responseContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    return reminders ?? new List<ReminderResponseDto>();
+                }
+
+                return new List<ReminderResponseDto>();
+            }
+            catch (Exception)
+            {
+                return new List<ReminderResponseDto>();
+            }
         }
 
-        // Mark Reminder as Sent
         public async Task<bool> MarkReminderSentAsync(int reminderId)
         {
-            AddJwtToken();
-
-            var response = await _httpClient.PostAsync($"reminder/{reminderId}/mark-sent", null);
-            return response.IsSuccessStatusCode;
-        }
-
-        public Task<bool> RegisterAsync(RegisterDto dto)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<LoginResponseDto?> LoginAsync(LoginDto dto)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<string?> ForgotPasswordAsync(ForgotPasswordDto dto)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<bool> ResetPasswordAsync(ResetPasswordDto dto)
-        {
-            throw new NotImplementedException();
+            try
+            {
+                SetAuthorizationHeader();
+                var response = await _httpClient.PutAsync($"Reminder/{reminderId}/mark-sent", null);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
     }
 }

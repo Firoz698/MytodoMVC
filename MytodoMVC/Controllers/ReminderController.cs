@@ -5,52 +5,62 @@ namespace MytodoMVC.Controllers
 {
     public class ReminderController : Controller
     {
-        private readonly IreminderApiServices _userApi;
+        private readonly IreminderApiServices _reminderService;
 
-        public ReminderController(IreminderApiServices userApi)
+        public ReminderController(IreminderApiServices reminderService)
         {
-            _userApi = userApi;
+            _reminderService = reminderService;
         }
 
-        // Pending Reminders
+        // GET: Reminder/Index
         public async Task<IActionResult> Index()
         {
-            var reminders = await _userApi.GetPendingRemindersAsync();
+            var token = HttpContext.Session.GetString("JWT");
+            if (string.IsNullOrEmpty(token))
+            {
+                return RedirectToAction("Login", "Auth");
+            }
+
+            var reminders = await _reminderService.GetPendingRemindersAsync();
             return View(reminders);
         }
 
-        // Create Reminder (Form)
-        public IActionResult Create()
-        {
-            return View();
-        }
-
+        // POST: Reminder/Create
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(int todoId, DateTime reminderTime)
         {
-            var reminder = await _userApi.CreateReminderAsync(todoId, reminderTime);
+            var result = await _reminderService.CreateReminderAsync(todoId, reminderTime);
 
-            if (reminder == null)
+            if (result != null)
             {
-                ModelState.AddModelError("", "Failed to create reminder");
-                return View();
+                TempData["Success"] = "Reminder created successfully!";
+            }
+            else
+            {
+                TempData["Error"] = "Failed to create reminder.";
             }
 
-            TempData["Success"] = "Reminder created successfully";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", "Todo");
         }
 
-        // Mark Sent
+        // POST: Reminder/MarkSent/5
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkSent(int id)
         {
-            var success = await _userApi.MarkReminderSentAsync(id);
-            if (!success)
+            var result = await _reminderService.MarkReminderSentAsync(id);
+
+            if (result)
             {
-                TempData["Error"] = "Failed to mark reminder as sent";
+                TempData["Success"] = "Reminder marked as sent!";
+            }
+            else
+            {
+                TempData["Error"] = "Failed to update reminder.";
             }
 
-            return RedirectToAction("Index");
+            return RedirectToAction(nameof(Index));
         }
     }
 }
