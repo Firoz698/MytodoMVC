@@ -2,8 +2,9 @@
 @inject IHttpContextAccessor HttpContextAccessor
 
 @{
-    var token = HttpContextAccessor.HttpContext.Session.GetString("JWT");
-    var userName = HttpContextAccessor.HttpContext.Session.GetString("UserName");
+    var token = HttpContextAccessor.HttpContext?.Session.GetString("JWT");
+    var userName = HttpContextAccessor.HttpContext?.Session.GetString("UserName");
+    var isLoggedIn = !string.IsNullOrEmpty(token);
 }
 
 <!DOCTYPE html>
@@ -11,94 +12,636 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MytodoMVC</title>
-
+    <title>@ViewData["Title"] - MyTodo</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --sidebar-collapsed-width: 70px;
+            --topbar-height: 60px;
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --sidebar-bg: #1a1d29;
+            --sidebar-hover: #252936;
+            --topbar-bg: #ffffff;
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ============ LOGIN/REGISTER PAGE STYLES ============ */
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .auth-navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .brand-logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-decoration: none;
+            transition: opacity 0.3s;
+        }
+
+            .brand-logo:hover {
+                opacity: 0.8;
+            }
+
+        .auth-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .auth-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 3rem;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.5s ease;
+        }
+
+        /* ============ DASHBOARD LAYOUT ============ */
+        .wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ============ SIDEBAR STYLES ============ */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--sidebar-bg) 0%, #0f1116 100%);
+            color: #fff;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            transition: all var(--transition-speed) ease;
+            z-index: 1050;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+            .sidebar::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .sidebar::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.2);
+                border-radius: 10px;
+            }
+
+            .sidebar.collapsed {
+                width: var(--sidebar-collapsed-width);
+            }
+
+        .sidebar-header {
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+            .sidebar-header h4 {
+                font-size: 1.4rem;
+                font-weight: 700;
+                color: #fff;
+                margin: 0;
+                white-space: nowrap;
+                transition: opacity var(--transition-speed);
+            }
+
+        .sidebar.collapsed .sidebar-header h4 {
+            opacity: 0;
+        }
+
+        .logo-container {
+            margin: 10px 0;
+        }
+
+            .logo-container i {
+                font-size: 2.5rem;
+                color: var(--primary-color);
+                transition: all var(--transition-speed);
+            }
+
+        .sidebar.collapsed .logo-container i {
+            font-size: 1.8rem;
+        }
+
+        /* Menu Styles */
+        .sidebar-menu {
+            padding: 15px 10px;
+            list-style: none;
+        }
+
+            .sidebar-menu .nav-item {
+                margin-bottom: 8px;
+            }
+
+            .sidebar-menu .nav-link {
+                display: flex;
+                align-items: center;
+                padding: 12px 15px;
+                color: rgba(255, 255, 255, 0.8);
+                text-decoration: none;
+                border-radius: 10px;
+                transition: all 0.3s ease;
+                font-size: 0.95rem;
+                white-space: nowrap;
+            }
+
+                .sidebar-menu .nav-link:hover {
+                    background: var(--sidebar-hover);
+                    color: #fff;
+                    transform: translateX(5px);
+                }
+
+                .sidebar-menu .nav-link.active {
+                    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+                    color: #fff;
+                    font-weight: 600;
+                    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+                }
+
+                .sidebar-menu .nav-link i {
+                    font-size: 1.2rem;
+                    min-width: 25px;
+                    margin-right: 12px;
+                    transition: margin var(--transition-speed);
+                }
+
+        .sidebar.collapsed .nav-link i {
+            margin-right: 0;
+        }
+
+        .sidebar-menu .nav-link span {
+            transition: opacity var(--transition-speed);
+        }
+
+        .sidebar.collapsed .nav-link span {
+            opacity: 0;
+            width: 0;
+        }
+
+        /* Toggle Button */
+        .sidebar-toggle {
+            position: absolute;
+            top: 15px;
+            right: -15px;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1051;
+            transition: all 0.3s ease;
+        }
+
+            .sidebar-toggle:hover {
+                transform: scale(1.1);
+                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
+            }
+
+        /* ============ MAIN CONTENT STYLES ============ */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            display: flex;
+            flex-direction: column;
+            transition: margin-left var(--transition-speed) ease;
+            min-height: 100vh;
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+
+        /* Topbar */
+        .topbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            height: var(--topbar-height);
+            padding: 0 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+
+            .topbar h5 {
+                color: #2c3e50;
+                font-weight: 600;
+                font-size: 1.3rem;
+                margin: 0;
+            }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-logout {
+            padding: 8px 20px;
+            border-radius: 25px;
+            background: #dc3545;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+            .btn-logout:hover {
+                background: #c82333;
+                transform: translateY(-2px);
+                box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+                color: white;
+            }
+
+        /* Content Wrapper */
+        .content-wrapper {
+            padding: 25px;
+            flex: 1;
+            background: rgba(245, 247, 250, 0.5);
+        }
+
+        /* Footer */
+        footer {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            color: #6c757d;
+            padding: 20px 25px;
+            text-align: center;
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+            font-size: 0.9rem;
+        }
+
+        /* Mobile Overlay */
+        .mobile-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1049;
+            opacity: 0;
+            transition: opacity var(--transition-speed);
+        }
+
+            .mobile-overlay.show {
+                display: block;
+                opacity: 1;
+            }
+
+        /* Mobile Hamburger */
+        .mobile-hamburger {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #2c3e50;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        /* ============ ANIMATIONS ============ */
+        @@keyframes slideIn {
+            from
+
+        {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        }
+
+        /* ============ RESPONSIVE STYLES ============ */
+        @@media (max-width: 991px) {
+            .sidebar
+
+        {
+            transform: translateX(-100%);
+        }
+
+        .sidebar.show {
+            transform: translateX(0);
+        }
+
+        .sidebar-toggle {
+            display: none;
+        }
+
+        .main-content {
+            margin-left: 0 !important;
+        }
+
+        .mobile-hamburger {
+            display: block;
+        }
+
+        .topbar h5 {
+            font-size: 1.1rem;
+        }
+
+        .content-wrapper {
+            padding: 15px;
+        }
+
+        .auth-card {
+            padding: 2rem;
+        }
+
+        }
+
+        @@media (max-width: 576px) {
+            .topbar
+
+        {
+            padding: 0 15px;
+        }
+
+        .topbar h5 {
+            font-size: 1rem;
+        }
+
+        .content-wrapper {
+            padding: 10px;
+        }
+
+        .auth-card {
+            padding: 1.5rem;
+        }
+
+        .user-info span {
+            display: none;
+        }
+
+        }
+    </style>
 </head>
 <body>
-
-    <!-- ================= NAVBAR ================= -->
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-            <div class="container-fluid">
-
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                    MyTodo
+    @if (!isLoggedIn)
+    {
+        <!-- ================= LOGIN/REGISTER PAGE ================= -->
+        <div class="auth-page">
+            <nav class="auth-navbar">
+                <a class="brand-logo" href="/">
+                    <i class="fas fa-check-circle"></i> MyTodo
                 </a>
+            </nav>
 
-                <div class="collapse navbar-collapse">
-                    <ul class="navbar-nav me-auto">
+            <div class="auth-container">
+                <div class="auth-card">
+                    @RenderBody()
+                </div>
+            </div>
 
-                        @if (!string.IsNullOrEmpty(token))
-                        {
-                            <!-- After Login -->
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Todo" asp-action="Index">
-                                    Dashboard
-                                </a>
-                            </li>
+            <footer>
+                <div class="container">
+                    &copy; 2026 - MyTodo | Made with <i class="fas fa-heart text-danger"></i>
+                </div>
+            </footer>
+        </div>
+    }
+    else
+    {
+        <!-- ================= DASHBOARD LAYOUT ================= -->
+        <div class="wrapper">
+            <!-- Mobile Overlay -->
+            <div class="mobile-overlay" id="mobileOverlay"></div>
 
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Reminder" asp-action="Index">
-                                    Reminders
-                                </a>
-                            </li>
-                        }
-                    </ul>
+            <!-- Sidebar -->
+            <nav class="sidebar" id="sidebar">
+                <button class="sidebar-toggle d-none d-lg-flex" id="sidebarToggle">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
 
-                    <ul class="navbar-nav ms-auto">
-                        @if (string.IsNullOrEmpty(token))
-                        {
-                            <!-- Before Login -->
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Auth" asp-action="Login">
-                                    Login
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Auth" asp-action="Register">
-                                    Register
-                                </a>
-                            </li>
-                        }
-                        else
-                        {
-                            <!-- Logged User -->
-                            <li class="nav-item">
-                                <span class="nav-link text-warning">
-                                    Hello, @userName
-                                </span>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-danger" asp-controller="Auth" asp-action="Logout">
-                                    Logout
-                                </a>
-                            </li>
-                        }
-                    </ul>
+                <div class="sidebar-header">
+                    <h4>MyTodo</h4>
+                    <div class="logo-container">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
                 </div>
 
+                <ul class="sidebar-menu nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" && ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
+                           asp-controller="Home" asp-action="Index">
+                            <i class="fas fa-home"></i>
+                            <span>Home</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Todo" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
+                           asp-controller="Todo" asp-action="Index">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "active" : "")"
+                           asp-controller="Todo" asp-action="Create">
+                            <i class="fas fa-plus-circle"></i>
+                            <span>Create Task</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "MyTasks" ? "active" : "")"
+                           asp-controller="Todo" asp-action="MyTasks">
+                            <i class="fas fa-tasks"></i>
+                            <span>My Tasks</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reminder" ? "active" : "")"
+                           asp-controller="Reminder" asp-action="Index">
+                            <i class="fas fa-bell"></i>
+                            <span>Reminders</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
+                           asp-controller="Profile" asp-action="Index">
+                            <i class="fas fa-user"></i>
+                            <span>Profile</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Settings" ? "active" : "")"
+                           asp-controller="Settings" asp-action="Index">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Topbar -->
+                <div class="topbar">
+                    <div class="d-flex align-items-center gap-3">
+                        <button class="mobile-hamburger" id="mobileHamburger">
+                            <i class="bi bi-list"></i>
+                        </button>
+                        <h5>@ViewData["Title"]</h5>
+                    </div>
+
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            @(userName?[0].ToString().ToUpper() ?? "U")
+                        </div>
+                        <span class="fw-bold text-dark">@userName</span>
+                        <a class="btn-logout" asp-controller="Auth" asp-action="Logout">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Page Content -->
+                <div class="content-wrapper">
+                    @RenderBody()
+                </div>
+
+                <!-- Footer -->
+                <footer>
+                    <div class="container-fluid">
+                        <span>&copy; 2026 MyTodo. All rights reserved.</span>
+                        <span class="d-none d-md-inline"> | Developed with <i class="bi bi-heart-fill text-danger"></i></span>
+                    </div>
+                </footer>
             </div>
-        </nav>
-    </header>
-
-    <!-- ================= BODY ================= -->
-    <div class="container mt-4">
-        <main role="main">
-            @RenderBody()
-        </main>
-    </div>
-
-    <!-- ================= FOOTER ================= -->
-    <footer class="border-top footer text-muted mt-5">
-        <div class="container text-center">
-            &copy; 2026 - MytodoMVC
         </div>
-    </footer>
+    }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebar = document.getElementById('sidebar');
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const mobileHamburger = document.getElementById('mobileHamburger');
+            const mobileOverlay = document.getElementById('mobileOverlay');
+
+            // Desktop sidebar toggle
+            if (sidebarToggle) {
+                sidebarToggle.addEventListener('click', function () {
+                    sidebar.classList.toggle('collapsed');
+                    const icon = this.querySelector('i');
+                    icon.classList.toggle('bi-chevron-left');
+                    icon.classList.toggle('bi-chevron-right');
+
+                    // Save state
+                    localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+                });
+
+                // Load saved state
+                if (localStorage.getItem('sidebarCollapsed') === 'true') {
+                    sidebar.classList.add('collapsed');
+                    sidebarToggle.querySelector('i').classList.replace('bi-chevron-left', 'bi-chevron-right');
+                }
+            }
+
+            // Mobile menu toggle
+            if (mobileHamburger) {
+                mobileHamburger.addEventListener('click', function () {
+                    sidebar.classList.add('show');
+                    mobileOverlay.classList.add('show');
+                });
+            }
+
+            if (mobileOverlay) {
+                mobileOverlay.addEventListener('click', function () {
+                    sidebar.classList.remove('show');
+                    mobileOverlay.classList.remove('show');
+                });
+            }
+
+            // Close mobile menu on link click
+            const navLinks = document.querySelectorAll('.sidebar .nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function () {
+                    if (window.innerWidth < 992) {
+                        sidebar.classList.remove('show');
+                        mobileOverlay.classList.remove('show');
+                    }
+                });
+            });
+
+            // Handle window resize
+            window.addEventListener('resize', function () {
+                if (window.innerWidth >= 992) {
+                    sidebar.classList.remove('show');
+                    mobileOverlay.classList.remove('show');
+                }
+            });
+        });
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>
